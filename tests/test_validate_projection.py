@@ -53,6 +53,32 @@ class PublicDatasetTests(unittest.TestCase):
         for value in overlay["instruments"].values():
             self.assertFalse({"name", "questions"} & value.keys())
 
+    def test_projection_requires_exact_bytes_and_keeps_previous_export_on_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp)
+            for folder in ("scripts", "data"):
+                shutil.copytree(ROOT / folder, checkout / folder)
+
+            def run_script(name):
+                return subprocess.run([sys.executable, f"scripts/{name}.py"], cwd=checkout,
+                                      capture_output=True, text=True)
+
+            target = checkout / "data/all.jsonl"
+            original = target.read_bytes()
+            target.write_bytes(original + b"\n")
+            result = run_script("validate")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("must exactly equal", result.stderr)
+            self.assertEqual(run_script("project_gold_cases").returncode, 0)
+            self.assertEqual(target.read_bytes(), original)
+
+            split = checkout / "data/core-behaviors.jsonl"
+            split.write_bytes(split.read_bytes() + b"{\n")
+            result = run_script("project_gold_cases")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("invalid JSON", result.stderr)
+            self.assertEqual(target.read_bytes(), original)
+
     def test_public_checkout_validates_outside_workspace(self):
         """The public export remains useful when cloned without the polyrepo."""
         with tempfile.TemporaryDirectory(prefix="care-evals-standalone-") as directory:
