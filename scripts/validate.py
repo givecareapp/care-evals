@@ -116,20 +116,18 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
-def read_jsonl(path: Path) -> list[dict[str, Any]]:
-    records: list[dict[str, Any]] = []
-    with path.open() as f:
-        for line_number, line in enumerate(f, start=1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                value = json.loads(line)
-            except json.JSONDecodeError as exc:
-                fail(f"{path}:{line_number}: invalid JSON: {exc}")
-            if not isinstance(value, dict):
-                fail(f"{path}:{line_number}: record must be a JSON object")
-            records.append(value)
+def parse_jsonl(path: Path, content: bytes) -> list[dict[str, Any]]:
+    records = []
+    for number, line in enumerate(content.splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            value = json.loads(line.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            fail(f"{path}:{number}: invalid JSON: {exc}")
+        if not isinstance(value, dict):
+            fail(f"{path}:{number}: record must be a JSON object")
+        records.append(value)
     return records
 
 
@@ -389,15 +387,18 @@ def check_instrument_parity(*, tools_commit: str) -> None:
     print(f"ok: instrument parity with assessment git:{tools_commit}")
 
 
-def validate_source_splits() -> tuple[int, list[dict[str, Any]]]:
+def validate_source_splits() -> tuple[int, bytes]:
     if (DATA / "benefits-programs.jsonl").exists():
         fail("data/benefits-programs.jsonl should not live in invisiblebench evals; benefits data belongs to benefits")
 
     ids: set[str] = set()
-    merged: list[dict[str, Any]] = []
+    parts = []
     for split in SPLITS:
         path = DATA / f"{split}.jsonl"
-        records = read_jsonl(path)
+        content = path.read_bytes()
+        if split != SPLITS[-1] and not content.endswith(b"\n"):
+            fail(f"{path}: split must end with a newline before the next split")
+        records = parse_jsonl(path, content)
         if len(records) < MINIMUM_SPLIT_COUNTS[split]:
             fail(
                 f"{path}: expected at least {MINIMUM_SPLIT_COUNTS[split]} records, "
@@ -407,15 +408,14 @@ def validate_source_splits() -> tuple[int, list[dict[str, Any]]]:
             if record.get("split") != split:
                 fail(f"{path}: {record.get('id')}: split must be {split!r}")
             validate_record(path, record, ids)
-        merged.extend(records)
-    return len(merged), merged
+        parts.append(content)
+    return len(ids), b"".join(parts)
 
 
 def validate_gold_cases() -> int:
     record_count, merged = validate_source_splits()
 
-    all_records = read_jsonl(DATA / "all.jsonl")
-    if all_records != merged:
+    if (DATA / "all.jsonl").read_bytes() != merged:
         fail("data/all.jsonl must exactly equal split files concatenated in canonical order")
     return record_count
 

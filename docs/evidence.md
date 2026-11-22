@@ -140,13 +140,7 @@ confirm the failure evidence, anonymization, public safety, redistribution
 rights, and case wording before editing the file. Exact-plan human approval
 remains required; there is no automated writer to hold that check for you.
 
-```bash
-python3 scripts/validate.py --tools-commit <full-assessment-commit>
-python3 scripts/project_gold_cases.py
-```
-
-`validate.py` catches a malformed or duplicate record. `project_gold_cases.py`
-rebuilds `data/all.jsonl` from the edited splits and re-validates the result.
+After editing the split, rebuild the projection as described below.
 
 ## Rebuild the projection
 
@@ -158,7 +152,9 @@ python3 scripts/project_gold_cases.py
 python3 scripts/validate.py --tools-commit <full-assessment-commit>
 ```
 
-Inspect the result, then commit the validated projection on `main`. Consumers
+The build validates all four splits before it replaces the projection.
+The validator checks the combined bytes in split order. Inspect the result,
+then commit the validated projection on `main`. Consumers
 request a Git-addressed `givecare.artifact-ref/v1` from the workspace protocol
 and read `data/all.jsonl` from that exact commit. The ArtifactRef kind is
 `owner-projection`; its SHA-256 digest still verifies the bytes.
