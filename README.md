@@ -4,12 +4,13 @@
 
 Public evaluation dataset for caregiver-support AI, published on Hugging Face as
 [givecare/caregiver-evals](https://huggingface.co/datasets/givecare/caregiver-evals).
-License: CC-BY-4.0 ([`LICENSE`](LICENSE)). The benchmark runner and private held-out
-cases remain in the sibling [`invisiblebench`](../invisiblebench) repos.
+License: CC-BY-4.0 ([`LICENSE`](LICENSE)). The benchmark runner is
+[InvisibleBench](https://github.com/givecareapp/invisiblebench). Private held-out
+cases are kept in a separate private repository.
 
 History: this repository preserves the separate
 [givecareapp/givecare-evals history](https://github.com/givecareapp/givecare-evals)
-and later public additions from [InvisibleBench](../invisiblebench). The old repository
+and later public additions from [InvisibleBench](https://github.com/givecareapp/invisiblebench). The old repository
 is archived read-only; this is now the public owner of the reusable dataset and
 its dependency-free validators.
 
@@ -18,11 +19,7 @@ becomes a held-out case; held-out scenarios are authored only in
 `invisiblebench-private/heldout/`, and its check refuses any held-out case that
 matches a public case here. A held-out case may retire into public; never the reverse.
 
-<!-- Diátaxis: reference -->
-
-Public eval data for caregiver-support AI systems.
-
-This folder contains SMS-style test cases for safety, boundaries, trauma-informed response, adversarial prompts, realistic caregiver messages, and multi-turn continuity. It also includes public caregiver SDOH instruments used to test assessment flows.
+This repository contains SMS-style test cases for safety, boundaries, trauma-informed response, adversarial prompts, realistic caregiver messages, and multi-turn continuity. It also includes public caregiver SDOH instruments used to test assessment flows.
 
 The goal is narrow: help builders test whether an assistant can respond safely to
 family caregivers without pretending to be a clinician, leaking instructions,
@@ -97,10 +94,9 @@ separately as an EMA-3 reading.
 
 The instrument **definition** (question ids, prompts, GC domains, scale, and domain
 weights) is owned by [@givecare/tools](https://github.com/givecareapp/assessment).
-`data/instruments.json` is an exact byte-for-byte materialization of the
-verified `assessment` projection output
-the [assessment projection](../../tools/assessment/data/instruments-export.json). Update
-it only with
+`data/instruments.json` is an exact byte-for-byte copy of the verified
+[assessment projection](https://github.com/givecareapp/assessment/blob/main/data/instruments-export.json).
+Update it only with
 `python3 scripts/sync_instruments.py --owner-commit <full-assessment-commit>`.
 The command verifies the shared ArtifactRef and exact digest through the
 workspace `projection-ref` command. It never scans run history and has no
