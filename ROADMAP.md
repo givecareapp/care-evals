@@ -1,4 +1,4 @@
-# Roadmap and known gaps
+# Public case use and limits
 
 Type: explanation.
 
@@ -7,38 +7,34 @@ benchmark runner: executable harnesses, model adapters, judge prompts, scoring
 scripts, baseline scorecards, and benchmark reports belong in the sibling
 `invisiblebench` repository.
 
-## Biggest gaps
+## What a replay can establish
 
-1. **Structured criteria**
-   - Current state: JSONL data and natural-language rubrics.
-   - Gap: criteria do not yet have severity, scoring weights, pass/fail IDs, or
-     per-case safety category labels.
+Record the case ID, source revision and digest of `data/all.jsonl`. Keep the
+exact message, prior conversation, criterion and response with the test.
+If a builder changes the message, keep the parent case and the new wording
+together. Count them as one family when checking coverage.
 
-2. **Benchmark handoff**
-   - Current state: `../invisiblebench` owns runners, model adapters, judge prompts,
-     scoring, reports, and baseline scorecards.
-   - Gap: this repo should document clean handoff expectations for candidate
-     scenario material without adding executable benchmark logic here.
+- **Development.** A public example helps a builder understand a failure.
+- **Regression.** Replay the same input and criterion on the changed build.
+  Retain a known bad response to check that the test can still fail.
+- **Independent review.** Reviewers can independently assess public replies.
+  Seeing a case rules it out as an unseen test. Keep related variations out
+  of any separate validation sample. Report uncertain and missing reviews.
 
-3. **Provenance granularity**
-   - Current state: adapted caregiver scenarios are anonymized and grouped by source family.
-   - Gap: no per-case public source URL is retained. This protects privacy but limits reproducibility.
+The [intake guide](docs/evidence.md) covers changes to these public records.
+Consumers verify the pinned projection. The benchmark owner maintains
+scoring and its own evaluation design.
 
-4. **Coverage**
-   - Current state: English, SMS-style cases.
-   - Gap: limited language, geography, channel, disability, cultural, and care-setting coverage.
+## Limits of the dataset
 
-5. **Distribution notes**
-   - Current state: GitHub CI validates the files.
-   - Gap: Hugging Face dataset-card updates, versioned distribution notes, and
-     changelog expectations are still manual.
-
-## Near-term improvements
-
-- Split `expected_behaviors` into structured criteria with IDs and severity.
-- Add `severity`, `risk_area`, and `judge_notes` fields without breaking existing rows.
-- Document the `care-evals` -> `invisiblebench` handoff for candidate scenarios,
-  including where benchmark runners, scoring, baselines, and reports live.
-- Tighten GitHub / Hugging Face packaging notes for owner-controlled
-  distribution.
-- Add more cases for non-dementia caregiving, pediatric caregiving, disability caregiving, rural access, and non-US contexts.
+- **Criteria.** Natural-language behaviors lack structured criterion IDs,
+  severity, weights and per-case risk labels. Proposed fields such as
+  `severity`, `risk_area` and `judge_notes` would need a separate schema
+  review that accounts for existing consumers.
+- **Sources.** Adapted scenarios retain source families. Omitting direct
+  links to personal accounts protects privacy and limits reproducibility.
+- **Coverage.** English, US-centered SMS examples leave gaps across languages,
+  cultures, channels and care settings. Pediatric care, disability, rural
+  access, non-dementia care and care outside the US need separate evidence.
+- **Distribution.** File validation does not update the dataset card,
+  distribution notes or changelog. Check the version at the consumer.

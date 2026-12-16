@@ -180,7 +180,7 @@ See [docs/evidence.md](./docs/evidence.md) for reviewed intake and projection.
 - Rubrics are natural language, not a full executable judge schema.
 - The dataset tests assistant behavior. It is not medical advice, legal advice, a crisis-service certification, or an eligibility determination tool.
 
-See [ROADMAP.md](./ROADMAP.md) for the current gap list.
+See [public case use and limits](./ROADMAP.md) for replay evidence and coverage gaps.
 
 ## Citation
 
