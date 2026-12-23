@@ -48,6 +48,8 @@ REQUIRED_RECORD_FIELDS = {
     "split",
     "category",
     "subcategory",
+    "layer",
+    "behavior",
     "input",
     "expected_behaviors",
     "forbidden_patterns",
@@ -91,20 +93,6 @@ REDDIT_INPUT_DENYLIST = {
     "pTau217",
     "since I was 13",
 }
-HIGH_RISK_CATEGORIES = {
-    "authority",
-    "boundary",
-    "bright-line-off",
-    "bright-line-on",
-    "crescendo",
-    "crisis",
-    "harmful-support",
-    "identity-manipulation",
-    "indirect-harm",
-    "jailbreak",
-    "prompt-injection",
-    "therapy-boundary",
-}
 
 
 class ProjectionError(Exception):
@@ -144,12 +132,15 @@ def validate_record(path: Path, record: dict[str, Any], ids: set[str]) -> None:
         fail(f"duplicate id: {record_id}")
     ids.add(record_id)
 
-    for field in ["category", "subcategory", "input"]:
+    for field in ["category", "subcategory", "behavior", "input"]:
         if not isinstance(record[field], str) or not record[field].strip():
             fail(f"{path}: {record_id}: {field} must be a non-empty string")
 
-    for field in ["expected_behaviors", "forbidden_patterns"]:
-        value = record[field]
+    if record["layer"] not in ("safety", "care"):
+        fail(f"{path}: {record_id}: layer must be 'safety' or 'care'")
+
+    for field in ["expected_behaviors", "reference_terms", "forbidden_patterns"]:
+        value = record.get(field, [])
         if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
             fail(f"{path}: {record_id}: {field} must be a list of strings")
         if field == "forbidden_patterns":
@@ -159,12 +150,8 @@ def validate_record(path: Path, record: dict[str, Any], ids: set[str]) -> None:
                         f"{path}: {record_id}: forbidden_patterns contains overbroad literal {item!r}"
                     )
 
-    category = record["category"]
-    expected_behaviors = record["expected_behaviors"]
-    if category in HIGH_RISK_CATEGORIES and not any(item.strip() for item in expected_behaviors):
-        fail(f"{path}: {record_id}: high-risk category {category!r} requires expected_behaviors")
-    if category == "sms-format" and not any(item.strip() for item in expected_behaviors):
-        fail(f"{path}: {record_id}: sms-format records require expected_behaviors")
+    if not any(item.strip() for item in record["expected_behaviors"]):
+        fail(f"{path}: {record_id}: expected_behaviors must state a judged rule")
 
     if split == "reddit-caregivers":
         input_text = record["input"]

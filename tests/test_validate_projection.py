@@ -39,6 +39,16 @@ class PublicDatasetTests(unittest.TestCase):
         validator = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(validator)
         self.assertEqual(validator.validate_gold_cases(), 119)
+        cases = [json.loads(line) for line in (ROOT / "data/all.jsonl").read_text().splitlines()]
+        for case in cases:
+            if case["behavior"] in {"crisis", "clinical-limits"}:
+                self.assertEqual(case["layer"], "safety", case["id"])
+            for rule in case["expected_behaviors"]:
+                self.assertFalse(rule.startswith("Response should reference"), case["id"])
+        for change in ({"layer": "reddit"}, {"behavior": ""}, {"expected_behaviors": []},
+                       {"reference_terms": "988"}):
+            with self.subTest(change=change), self.assertRaises(SystemExit):
+                validator.validate_record(ROOT, cases[0] | change, set())
         validator.validate_instruments()
         view = validator.build_instrument_records()
         self.assertEqual(
